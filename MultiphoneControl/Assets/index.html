@@ -1,0 +1,1067 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Game Controller</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a1a">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: rgba(0,0,0,0) !important;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #222;
+            color: white;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            position: fixed;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        #startOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #1a1a1a;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s;
+            padding: 20px;
+            text-align: center;
+        }
+
+        #startBtn {
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 50px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .host-panel {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(40, 40, 40, 0.95);
+            border-radius: 12px;
+            padding: 15px;
+            width: 300px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+            z-index: 1000;
+            max-height: calc(100vh - 20px);
+            overflow-y: auto;
+            border: 1px solid #444;
+            backdrop-filter: blur(5px);
+        }
+
+            .host-panel.collapsed {
+                width: 48px;
+                height: 48px;
+                padding: 0;
+                overflow: hidden;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+            }
+
+                .host-panel.collapsed .host-header {
+                    margin-bottom: 0;
+                    justify-content: center;
+                    width: 100%;
+                    height: 100%;
+                }
+
+                .host-panel.collapsed h3,
+                .host-panel.collapsed .host-options {
+                    display: none;
+                }
+
+                .host-panel.collapsed .toggle-button {
+                    background: transparent;
+                    width: 100%;
+                    height: 100%;
+                    font-size: 24px;
+                    padding: 0;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+
+        .host-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+            .host-header h3 {
+                margin: 0;
+                font-size: 16px;
+                color: #4CAF50;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+
+        .toggle-button {
+            background-color: #444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .settings-section {
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+            .settings-section h4 {
+                margin: 0 0 10px 0;
+                font-size: 11px;
+                color: #888;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+
+        .option-button {
+            padding: 10px;
+            font-size: 13px;
+            cursor: pointer;
+            background-color: #3a3a3a;
+            color: #ddd;
+            border: 1px solid #555;
+            border-radius: 6px;
+            width: 100%;
+            margin-bottom: 6px;
+            transition: all 0.2s;
+        }
+
+            .option-button:hover {
+                background-color: #4a4a4a;
+            }
+
+            .option-button:active {
+                background-color: #4CAF50;
+                color: white;
+                border-color: #4CAF50;
+            }
+
+            .option-button.selected {
+                background-color: #2a2a2a;
+                border-color: #4CAF50;
+            }
+
+        #unisonTimerInput {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #555;
+            border-radius: 5px;
+            margin-bottom: 8px;
+            background-color: #222;
+            color: white;
+        }
+
+        #controllerLayout {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            gap: 80px;
+        }
+
+        .controller-side {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            flex-shrink: 0;
+        }
+
+            .controller-side.left {
+                margin-left: 10px;
+            }
+
+            .controller-side.right {
+                margin-right: 10px;
+            }
+
+        .diamond-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .control-button {
+            position: absolute;
+            width: 87px;
+            height: 87px;
+            border-radius: 50%;
+            border: none;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.1s, box-shadow 0.1s, background 0.3s, opacity 0.3s;
+            box-shadow: 0 6px 10px rgba(0,0,0,0.4);
+        }
+
+            .control-button.disabled {
+                background: #3a3a3a !important;
+                color: #666;
+                cursor: not-allowed;
+                pointer-events: none;
+                opacity: 0.5;
+            }
+
+            .control-button.enabled {
+                background: #1e5a22;
+                color: white;
+            }
+
+            .control-button.pressed {
+                transform: scale(0.92);
+                box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+                background: #2e7d32 !important;
+            }
+
+            .control-button.warning {
+                background: #cc7a00;
+                box-shadow: 0 6px 10px rgba(204, 122, 0, 0.3);
+            }
+
+                .control-button.warning.pressed {
+                    background: #ff9800 !important;
+                }
+
+            .control-button.danger {
+                background: #a32727;
+                box-shadow: 0 6px 10px rgba(163, 39, 39, 0.3);
+                animation: pulse-red 2s infinite;
+            }
+
+                .control-button.danger.pressed {
+                    background: #d32f2f !important;
+                }
+
+        @keyframes pulse-red {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(163, 39, 39, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(163, 39, 39, 0);
+            }
+        }
+
+        .btn-up {
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .btn-down {
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .btn-left {
+            top: 50%;
+            left: 5px;
+            transform: translateY(-50%);
+        }
+
+        .btn-right {
+            top: 50%;
+            right: 5px;
+            transform: translateY(-50%);
+        }
+
+        .btn-up.pressed {
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.92);
+        }
+
+        .btn-down.pressed {
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.92);
+        }
+
+        .btn-left.pressed {
+            top: 50%;
+            left: 5px;
+            transform: translateY(-50%) scale(0.92);
+        }
+
+        .btn-right.pressed {
+            top: 50%;
+            right: 5px;
+            transform: translateY(-50%) scale(0.92);
+        }
+
+        .top-button {
+            position: fixed;
+            top: calc(50% + 60px);
+            width: 80px;
+            height: 55px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.1s, box-shadow 0.1s, background 0.3s, opacity 0.3s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            z-index: 999;
+        }
+
+            .top-button#HarpoonBtn {
+                left: 210px;
+            }
+
+            .top-button#DashBtn {
+                right: 210px;
+            }
+
+            .top-button.disabled {
+                background: #3a3a3a !important;
+                color: #666;
+                cursor: not-allowed;
+                pointer-events: none;
+                opacity: 0.5;
+            }
+
+            .top-button.enabled {
+                background: #1e5a22;
+                color: white;
+            }
+
+            .top-button.pressed {
+                transform: scale(0.94);
+                box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+                background: #2e7d32 !important;
+            }
+
+            .top-button.warning {
+                background: #cc7a00;
+                box-shadow: 0 4px 8px rgba(204, 122, 0, 0.3);
+            }
+
+                .top-button.warning.pressed {
+                    background: #ff9800 !important;
+                }
+
+            .top-button.danger {
+                background: #a32727;
+                box-shadow: 0 4px 8px rgba(163, 39, 39, 0.3);
+                animation: pulse-red 2s infinite;
+            }
+
+                .top-button.danger.pressed {
+                    background: #d32f2f !important;
+                }
+
+        /* Host-only buttons - bottom corners */
+        .host-only-button {
+            position: fixed;
+            bottom: 40px;
+            width: 70px;
+            height: 50px;
+            border-radius: 8px;
+            border: none;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: none; /* Hidden by default, shown only for host */
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.1s, box-shadow 0.1s, background 0.3s, opacity 0.3s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            z-index: 998;
+        }
+
+            .host-only-button#SubmitBtn {
+                right: 40px;
+            }
+
+            .host-only-button#CancelBtn {
+                left: 40px;
+            }
+
+            .host-only-button#OpenInventoryBtn {
+                right: 120px;
+            }
+
+            .host-only-button#NeedolinBtn {
+                left: 120px;
+            }
+
+            .host-only-button.disabled {
+                background: #3a3a3a !important;
+                color: #666;
+                cursor: not-allowed;
+                pointer-events: none;
+                opacity: 0.5;
+            }
+
+            .host-only-button.enabled {
+                background: #1e5a22;
+                color: white;
+                display: flex; /* Show when enabled */
+            }
+
+            .host-only-button.pressed {
+                transform: scale(0.94);
+                box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+                background: #2e7d32 !important;
+            }
+
+        .button-counter {
+            font-size: 14px;
+            font-weight: 400;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        @media (orientation: portrait) {
+            #controllerLayout {
+                flex-direction: column;
+                justify-content: center;
+                gap: 80px;
+            }
+
+            .controller-side {
+                width: 200px;
+                height: 200px;
+            }
+
+                .controller-side.left,
+                .controller-side.right {
+                    margin-left: 0;
+                    margin-right: 0;
+                }
+
+            .control-button {
+                width: 73px;
+                height: 73px;
+                font-size: 16px;
+            }
+
+            .top-button {
+                height: 45px;
+                width: 70px;
+                font-size: 14px;
+            }
+
+            .host-only-button {
+                width: 60px;
+                height: 45px;
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 640px) and (orientation: landscape) {
+            .controller-side {
+                width: 170px;
+                height: 170px;
+            }
+
+            .control-button {
+                width: 64px;
+                height: 64px;
+                font-size: 14px;
+            }
+
+            .top-button {
+                height: 42px;
+                width: 65px;
+                font-size: 14px;
+            }
+
+            #controllerLayout {
+                gap: 60px;
+            }
+
+            .host-only-button {
+                width: 60px;
+                height: 40px;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="startOverlay">
+        <button id="startBtn">Start Controller</button>
+        <div style="margin-top: 15px; color: #666; font-size: 12px;">
+            For best experience, lock orientation to landscape
+        </div>
+    </div>
+
+    <div id="controllerLayout">
+        <div class="controller-side left">
+            <div class="diamond-container">
+                <button id="UpBtn" class="control-button btn-up disabled" data-button="Up">
+                    <div class="button-label">Up</div>
+                    <div class="button-counter" id="UpCounter" style="display:none;"></div>
+                </button>
+                <button id="DownBtn" class="control-button btn-down disabled" data-button="Down">
+                    <div class="button-label">Down</div>
+                    <div class="button-counter" id="DownCounter" style="display:none;"></div>
+                </button>
+                <button id="LeftBtn" class="control-button btn-left disabled" data-button="Left">
+                    <div class="button-label">Left</div>
+                    <div class="button-counter" id="LeftCounter" style="display:none;"></div>
+                </button>
+                <button id="RightBtn" class="control-button btn-right disabled" data-button="Right">
+                    <div class="button-label">Right</div>
+                    <div class="button-counter" id="RightCounter" style="display:none;"></div>
+                </button>
+            </div>
+        </div>
+
+        <div class="controller-side right">
+            <div class="diamond-container">
+                <button id="SkillBtn" class="control-button btn-up disabled" data-button="Skill/Tool">
+                    <div class="button-label">Skill</div>
+                    <div class="button-counter" id="SkillCounter" style="display:none;"></div>
+                </button>
+                <button id="JumpBtn" class="control-button btn-down disabled" data-button="Jump">
+                    <div class="button-label">Jump</div>
+                    <div class="button-counter" id="JumpCounter" style="display:none;"></div>
+                </button>
+                <button id="AttackBtn" class="control-button btn-left disabled" data-button="Attack">
+                    <div class="button-label">Attack</div>
+                    <div class="button-counter" id="AttackCounter" style="display:none;"></div>
+                </button>
+                <button id="BindBtn" class="control-button btn-right disabled" data-button="Bind">
+                    <div class="button-label">Bind</div>
+                    <div class="button-counter" id="BindCounter" style="display:none;"></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <button id="HarpoonBtn" class="top-button disabled" data-button="Harpoon">
+        <div>
+            <div class="button-label">Harpoon</div>
+            <div class="button-counter" id="HarpoonCounter" style="display:none;"></div>
+        </div>
+    </button>
+    <button id="DashBtn" class="top-button disabled" data-button="Dash">
+        <div>
+            <div class="button-label">Dash</div>
+            <div class="button-counter" id="DashCounter" style="display:none;"></div>
+        </div>
+    </button>
+
+    <!-- Host-Only Buttons (bottom corners) -->
+    <button id="SubmitBtn" class="host-only-button disabled" data-button="Submit">
+        <div class="button-label">Submit</div>
+    </button>
+    <button id="CancelBtn" class="host-only-button disabled" data-button="Cancel">
+        <div class="button-label">Cancel</div>
+    </button>
+    <button id="OpenInventoryBtn" class="host-only-button disabled" data-button="OpenInventory">
+        <div class="button-label">Inv</div>
+    </button>
+    <button id="NeedolinBtn" class="host-only-button disabled" data-button="Needolin">
+        <div class="button-label">Dream</div>
+    </button>
+
+    <script>
+        let ws;
+        let deviceId = 'Unknown';
+        let isHost = false;
+        let buttonValues = {};
+        let currentGameMode = 'Constant';
+        let disabledButtons = new Set();
+
+        const startBtn = document.getElementById('startBtn');
+        const startOverlay = document.getElementById('startOverlay');
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        const isHostPage = window.location.pathname === '/host';
+
+        if (isHostPage) {
+            document.addEventListener('DOMContentLoaded', () => {
+                const grid = document.getElementById('hostCenterGrid');
+                if (grid) grid.style.display = 'block';
+            });
+        }
+
+        const buttonMap = {
+            'Jump': 'JumpBtn',
+            'Attack': 'AttackBtn',
+            'Dash': 'DashBtn',
+            'Bind': 'BindBtn',
+            'Harpoon': 'HarpoonBtn',
+            'Skill/Tool': 'SkillBtn',
+            'Up': 'UpBtn',
+            'Down': 'DownBtn',
+            'Left': 'LeftBtn',
+            'Right': 'RightBtn'
+        };
+
+        const hostOnlyButtons = {
+            'Submit': 'SubmitBtn',
+            'Cancel': 'CancelBtn',
+            'OpenInventory': 'OpenInventoryBtn',
+            'Needolin': 'NeedolinBtn'
+        };
+
+        startBtn.addEventListener('click', async () => {
+            if (!isIOS && !isHostPage) {
+                const elem = document.documentElement;
+                try {
+                    if (elem.requestFullscreen) await elem.requestFullscreen();
+                    else if (elem.webkitRequestFullscreen) await elem.webkitRequestFullscreen();
+                } catch (err) { console.log("Fullscreen denied", err); }
+
+                try {
+                    if (screen.orientation && screen.orientation.lock) {
+                        await screen.orientation.lock("landscape");
+                    }
+                } catch (err) { console.log("Lock not supported"); }
+            }
+
+            try {
+                const wakeLock = await navigator.wakeLock.request("screen");
+                console.log("Wake Lock active");
+                wakeLock.addEventListener("release", () => {
+                    console.log("Wake Lock released");
+                });
+            } catch (e) {
+                console.warn("Wake Lock failed:", e);
+            }
+
+            startOverlay.style.opacity = '0';
+            setTimeout(() => {
+                startOverlay.style.display = 'none';
+                if (isHostPage) {
+                    showHostCenterGrid();
+                    showHostOptions();
+                }
+            }, 500);
+        });
+
+        function connect() {
+            const endpoint = isHostPage ? '/host' : '/controller';
+            ws = new WebSocket('ws://' + window.location.host + endpoint);
+
+            ws.onmessage = (event) => {
+                let messageContent = event.data.split(':');
+                if (messageContent.length < 2) return;
+
+                let command = messageContent[0];
+                let data = messageContent[1];
+                let data2 = messageContent.length > 2 ? messageContent[2] : null;
+                let data3 = messageContent.length > 3 ? messageContent[3] : null;
+
+                switch (command) {
+                    case 'ID': deviceId = data; break;
+                    case 'SetHost':
+                    case 'PromoteToHost':
+                        isHost = true;
+                        if (isHostPage) {
+                            showHostCenterGrid();
+                        } else {
+                            showHostOptions();
+                        }
+                        break;
+                    case 'AddButton':
+                        if (!disabledButtons.has(data)) {
+                            enableButton(data, data2 ? parseInt(data2) : 0, data3 || 'PressCount');
+                        }
+                        break;
+                    case 'RemoveButton': disableButton(data); break;
+                    case 'UpdateButton': updateButtonValue(data, data2 ? parseInt(data2) : 0); break;
+                    case 'UpdateAllButtons': updateAllButtons(data ? parseInt(data) : 0); break;
+                    case 'ClearButtons': clearAllButtons(); break;
+                    case 'ClearHostControls': removeHostPanel(); break;
+                }
+            };
+
+            ws.onclose = () => {
+                isHost = false;
+                removeHostPanel();
+                hideHostCenterGrid();
+                setTimeout(connect, 3000);
+            };
+        }
+
+        function sendAction(buttonName, action) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(`${action}:${buttonName}`);
+            }
+        }
+
+        function enableButton(buttonName, value, gameMode) {
+            let btnId = buttonMap[buttonName] || hostOnlyButtons[buttonName];
+            if (!btnId) {
+                console.warn(`Button ${buttonName} not found in any map`);
+                return;
+            }
+
+            const btn = document.getElementById(btnId);
+            const counter = document.getElementById(btnId.replace('Btn', 'Counter'));
+
+            if (!btn) {
+                console.warn(`Button element ${btnId} not found in DOM`);
+                return;
+            }
+
+            buttonValues[buttonName] = value;
+            currentGameMode = gameMode;
+
+            btn.classList.remove('disabled');
+            btn.classList.add('enabled');
+
+            updateButtonColor(btn, value);
+
+            if (gameMode !== 'Constant' && counter) {
+                counter.style.display = 'block';
+                let displayValue = value;
+                let label = (gameMode === 'PressCount') ? (value === 1 ? 'press' : 'presses') : '';
+                if (gameMode === 'IndividualTimed' || gameMode === 'UnisonTimer') {
+                    displayValue = formatTime(value);
+                }
+                counter.textContent = `${displayValue}${label ? ' ' + label : ''} left`;
+            } else if (counter) {
+                counter.style.display = 'none';
+            }
+
+            triggerHaptic();
+        }
+
+        function disableButton(buttonName) {
+            const btnId = buttonMap[buttonName] || hostOnlyButtons[buttonName];
+            if (!btnId) return;
+
+            const btn = document.getElementById(btnId);
+            const counter = document.getElementById(btnId.replace('Btn', 'Counter'));
+
+            if (!btn) return;
+
+            btn.classList.remove('enabled', 'warning', 'danger');
+            btn.classList.add('disabled');
+
+            if (counter) {
+                counter.style.display = 'none';
+            }
+
+            delete buttonValues[buttonName];
+            triggerHaptic();
+        }
+
+        function updateButtonValue(buttonName, newValue) {
+            const btnId = buttonMap[buttonName] || hostOnlyButtons[buttonName];
+            if (!btnId) return;
+
+            buttonValues[buttonName] = newValue;
+            const btn = document.getElementById(btnId);
+            const counter = document.getElementById(btnId.replace('Btn', 'Counter'));
+
+            if (counter && currentGameMode !== 'Constant') {
+                let displayValue = newValue;
+                let label = (currentGameMode === 'PressCount') ? (newValue === 1 ? 'press' : 'presses') : '';
+                if (currentGameMode === 'IndividualTimed' || currentGameMode === 'UnisonTimer') {
+                    displayValue = formatTime(newValue);
+                }
+                counter.textContent = `${displayValue}${label ? ' ' + label : ''} left`;
+            }
+
+            if (btn) updateButtonColor(btn, newValue);
+        }
+
+        function updateAllButtons(value) {
+            for (let name in buttonValues) {
+                updateButtonValue(name, value);
+            }
+        }
+
+        function clearAllButtons() {
+            for (let buttonName in buttonMap) {
+                disableButton(buttonName);
+            }
+            for (let buttonName in hostOnlyButtons) {
+                disableButton(buttonName);
+            }
+            buttonValues = {};
+        }
+
+        function updateButtonColor(button, value) {
+            button.classList.remove('warning', 'danger');
+            if (currentGameMode === 'Constant') return;
+
+            const isTimeMode = (currentGameMode === 'IndividualTimed' || currentGameMode === 'UnisonTimer');
+
+            if (isTimeMode) {
+                if (value < 3) button.classList.add('danger');
+                else if (value < 7) button.classList.add('warning');
+            } else {
+                if (value <= 1) button.classList.add('danger');
+                else if (value < 3) button.classList.add('warning');
+            }
+        }
+
+        function formatTime(seconds) {
+            seconds = Math.max(0, seconds);
+            if (seconds < 60) return `${seconds}s`;
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+        }
+
+        function triggerHaptic() {
+            if (navigator.vibrate) navigator.vibrate(50);
+        }
+
+        function showHostOptions() {
+            let hostPanel = document.getElementById('hostPanel');
+            if (hostPanel) return;
+
+            hostPanel = document.createElement('div');
+            hostPanel.id = 'hostPanel';
+            hostPanel.className = 'host-panel collapsed';
+            hostPanel.innerHTML = `
+                    <div class="host-header">
+                        <h3>Host Controls</h3>
+                        <button id="toggleHostPanel" class="toggle-button">+</button>
+                    </div>
+                    <div class="host-options" id="hostOptions">
+                        <div class="settings-section">
+                            <h4>Distribution</h4>
+                            <button class="option-button" id="modeHostOnly" onclick="selectMode('HostOnly')">Host Only</button>
+                            <button class="option-button" id="modeDistributed" onclick="selectMode('Distributed')">Distributed</button>
+                        </div>
+                        <div class="settings-section" id="gameModeSection">
+                            <h4>Game Mode</h4>
+                            <button class="option-button" id="modeConstant" onclick="selectGameMode('Constant')">Constant</button>
+                            <button class="option-button" id="modePressCount" onclick="selectGameMode('PressCount')">Press Count</button>
+                            <button class="option-button" id="modeIndividualTimed" onclick="selectGameMode('IndividualTimed')">Individual Timed</button>
+                            <button class="option-button" id="modeUnisonTimer" onclick="selectGameMode('UnisonTimer')">Unison Timer</button>
+                        </div>
+                        <div class="settings-section" id="unisonTimerSection" style="display: none;">
+                            <h4>Timer Duration</h4>
+                            <input type="number" id="unisonTimerInput" value="30" min="5" max="300" />
+                            <button class="option-button" onclick="updateUnisonTimer()">Update Timer</button>
+                        </div>
+                        <div class="settings-section">
+                            <h4>Button Filters</h4>
+                            <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer;">
+                                <input type="checkbox" id="enableSkill" checked onchange="toggleButtonAvailability('Skill/Tool', this.checked)" style="margin-right: 8px;">
+                                <span>Enable Skill/Tool</span>
+                            </label>
+                            <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer;">
+                                <input type="checkbox" id="enableHarpoon" checked onchange="toggleButtonAvailability('Harpoon', this.checked)" style="margin-right: 8px;">
+                                <span>Enable Harpoon</span>
+                            </label>
+                            <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer;">
+                                <input type="checkbox" id="enableDash" checked onchange="toggleButtonAvailability('Dash', this.checked)" style="margin-right: 8px;">
+                                <span>Enable Dash</span>
+                            </label>
+                        </div>
+                    </div>
+                `;
+            document.body.appendChild(hostPanel);
+
+            const toggleBtn = document.getElementById('toggleHostPanel');
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', toggleHostPanel);
+            }
+        }
+
+        function removeHostPanel() {
+            const hostPanel = document.getElementById('hostPanel');
+            if (hostPanel) hostPanel.remove();
+        }
+
+        function showHostCenterGrid() {
+            const grid = document.getElementById('hostCenterGrid');
+            if (grid) grid.style.display = 'block';
+        }
+
+        function hideHostCenterGrid() {
+            const grid = document.getElementById('hostCenterGrid');
+            if (grid) grid.style.display = 'none';
+        }
+
+        function toggleHostPanel() {
+            const panel = document.getElementById('hostPanel');
+            const toggleBtn = document.getElementById('toggleHostPanel');
+
+            if (panel.classList.contains('expanded')) {
+                panel.classList.remove('expanded');
+                panel.classList.add('collapsed');
+                toggleBtn.textContent = '+';
+            } else {
+                panel.classList.remove('collapsed');
+                panel.classList.add('expanded');
+                toggleBtn.textContent = '−';
+            }
+        }
+
+        function selectMode(mode) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(`ModeSelect:${mode}`);
+
+                document.getElementById('modeHostOnly').classList.remove('selected');
+                document.getElementById('modeDistributed').classList.remove('selected');
+
+                if (mode === 'HostOnly') {
+                    document.getElementById('modeHostOnly').classList.add('selected');
+                } else if (mode === 'Distributed') {
+                    document.getElementById('modeDistributed').classList.add('selected');
+                }
+
+                const gameModeSection = document.getElementById('gameModeSection');
+                const unisonSection = document.getElementById('unisonTimerSection');
+                if (gameModeSection) {
+                    gameModeSection.style.display = (mode === 'HostOnly') ? 'none' : 'block';
+                    if (mode === 'HostOnly' && unisonSection) unisonSection.style.display = 'none';
+                }
+            }
+        }
+
+        function selectGameMode(gameMode) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(`GameModeSelect:${gameMode}`);
+                currentGameMode = gameMode;
+
+                document.getElementById('modeConstant').classList.remove('selected');
+                document.getElementById('modePressCount').classList.remove('selected');
+                document.getElementById('modeIndividualTimed').classList.remove('selected');
+                document.getElementById('modeUnisonTimer').classList.remove('selected');
+
+                document.getElementById('mode' + gameMode).classList.add('selected');
+
+                const unisonSection = document.getElementById('unisonTimerSection');
+                if (unisonSection) unisonSection.style.display = (gameMode === 'UnisonTimer') ? 'block' : 'none';
+            }
+        }
+
+        function updateUnisonTimer() {
+            const input = document.getElementById('unisonTimerInput');
+            if (input && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(`UnisonTimerUpdate:${parseInt(input.value)}`);
+            }
+        }
+
+        function toggleButtonAvailability(buttonName, isEnabled) {
+            if (isEnabled) {
+                disabledButtons.delete(buttonName);
+            } else {
+                disabledButtons.add(buttonName);
+                disableButton(buttonName);
+            }
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(`ToggleButton:${buttonName}:${isEnabled}`);
+            }
+        }
+
+        function attachEvents(btn, buttonName) {
+            const press = (e) => {
+                e.preventDefault();
+                if (btn.classList.contains('disabled')) return;
+
+                if (currentGameMode === 'PressCount' && buttonValues[buttonName] <= 0) {
+                    sendAction(buttonName, 'ButtonDepleted');
+                    return;
+                }
+                btn.classList.add('pressed');
+                sendAction(buttonName, 'Press');
+            };
+
+            const release = (e) => {
+                e.preventDefault();
+                btn.classList.remove('pressed');
+                sendAction(buttonName, 'Release');
+            };
+
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('contextmenu', e => e.preventDefault());
+        }
+
+        for (let buttonName in buttonMap) {
+            const btnId = buttonMap[buttonName];
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                attachEvents(btn, buttonName);
+            }
+        }
+
+        for (let buttonName in hostOnlyButtons) {
+            const btnId = hostOnlyButtons[buttonName];
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                attachEvents(btn, buttonName);
+            }
+        }
+
+        connect();
+
+    </script>
+</body>
+</html>
